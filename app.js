@@ -1,55 +1,56 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-async function lerArquivo(){
+async function listarArquivos(local){
     try {
-        const caminho = path.join(import.meta.dirname, 'teste', 'texto.txt')
-        const leitura = await fs.readFile(caminho, 'utf8');
-        console.log(leitura);
-    } catch (err) {
-        console.log('Problema: ', err.message);
-    }
-}
-
-async function local(){
-    // criar uma funcao que consiga adaptar o endereco alvo.
-}
-
-async function listarArquivos(){
-    try {
-        const caminho = path.join(import.meta.dirname, 'teste');
-        const arquivos = await fs.readdir(caminho);
+        const caminho = path.join(local);
+        const arquivos = await fs.readdir(caminho, { withFileTypes: true }); // cria um array com todos os elementos da pasta escolhida
         return arquivos;
 
     } catch (err){
-        console.log('Erro ao tentar encontrar a pasta: ', err);
+        console.log('Erro ao tentar encontrar a pasta.', err);
     }
 }
 
-async function moverArquivos(file){
-    const nome_extensao = path.extname(`${file}`).slice(1);
-    const lugar_atual_file = path.join(`teste/${file}`);
-    const dir_alvo = path.join(import.meta.dirname, `teste/${nome_extensao}`);
-    const file_dir_alvo = path.join(dir_alvo, `${file}`);
-            
-    await fs.mkdir(dir_alvo, {recursive : true});
+async function moverArquivos(file, caminho){
+    const nome_extensao = path.extname(`${file}`).slice(1); // exemplo: texto.txt -> txt
+    const lugar_atual_file = path.join(caminho, file); 
+    const dir_alvo = path.join(caminho, nome_extensao);
+    const file_dir_alvo = path.join(dir_alvo, file);
+    
+    await fs.mkdir(dir_alvo, {recursive : true}); // cria uma pasta com o nome da extensao
 
-    await fs.rename(lugar_atual_file, file_dir_alvo);
+
+    await fs.rename(lugar_atual_file, file_dir_alvo); // move o arquivo para a nova pasta
 }
 
-async function separarArquivos(){
-    const arquivos = await listarArquivos();
+async function separarArquivos(caminho){
 
     try {
+        const arquivos = await listarArquivos(caminho);
+
         for(const arquivo of arquivos){
-            await moverArquivos(arquivo);
-            console.log(`Movendo o ${arquivo}...`);
+            await moverArquivos(arquivo.name, caminho);
+            
+            if (arquivo.isFile()){
+                console.log(`Movendo o ${arquivo.name}...`);
+            }
         }
+        console.log('Operação concluída.');
 
     } catch(err){
         console.log('Erro na function separarArquivos: ', err);
     }
-    console.log('todos movidos!');
 }
 
-separarArquivos()
+async function execucao(){
+    try {
+        const caminho = process.argv[2];
+        separarArquivos(caminho);
+
+    } catch (err) {
+
+    }
+}
+
+execucao()
